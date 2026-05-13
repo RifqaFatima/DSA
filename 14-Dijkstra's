@@ -1,0 +1,160 @@
+#include <iostream>
+#include <fstream>
+//#include <climits> for INT_MAX
+using namespace std;
+
+class Node {
+public:
+    char data;      // character vertex (A, B, etc.)
+    int weight;     // edge weight
+    Node* next;
+
+    Node(char val, int w) {
+        data = val;
+        weight = w;
+        next = nullptr;
+    }
+};
+
+class Graph {
+public:
+    int numVertices;
+    Node** adjLists;
+
+    Graph(int n) {
+        numVertices = n;
+        adjLists = new Node*[n];
+        for (int i = 0; i < n; i++) {
+            adjLists[i] = nullptr;
+        }
+    }
+
+    // Map char 'A' -> index 0, 'B' -> index 1, ..., etc.
+    int getIndex(char v) {
+        return v - 'A';  // This assumes vertices start at 'A'
+    }
+
+    void addEdge(char src, char dest, int weight) {
+        int srcIdx = getIndex(src);
+        int destIdx = getIndex(dest);
+
+        Node* newNode = new Node(dest, weight);
+        newNode->next = adjLists[srcIdx];
+        adjLists[srcIdx] = newNode;
+
+        Node* newNode2 = new Node(src, weight);
+        newNode2->next = adjLists[destIdx];
+        adjLists[destIdx] = newNode2;
+    }
+
+    void printGraph() {
+        for(int i=0; i<numVertices; i++){
+            cout<<(char)('A'+i)<<": ";
+            Node* temp = adjLists[i];
+            
+        }
+    }
+    
+    void dijkstra(char start){
+        int src = getIndex(start);
+        
+        int* dist = new int[numVertices];//to store shortest distance
+        bool* visited = new bool[numVertices];//to track visited vertices
+        
+        //initialize distances and visited status
+        for(int i=0; i<numVertices; i++){
+            dist[i] = 100;
+            visited[i] = false;
+        }
+        
+        dist[src] = 0;
+        
+        //implement dijkstra using simple array for priority queue ;
+        for(int i=0; i<numVertices-1; i++){
+            //find vertex with min distance from unvisited set ;
+            int minDist=100;
+            int u= -1;
+            for(int v=0; v<numVertices; v++){
+                if(!visited[v] && dist[v]<minDist){
+                    minDist = dist[v];
+                    u = v;
+                }
+            }
+            visited[u] = true;
+        
+        //update distances for adjacent vertices fo the selected vertex
+            Node* temp = adjLists[u];
+            while(temp){
+                int v = getIndex(temp->data);
+                if(!visited[v] && dist[u]!=100 && dist[u] + temp->weight < dist[v]){
+                    dist[v] = dist[u] + temp->weight;
+                }
+                temp= temp->next;
+            }
+            
+        }
+        
+        //print the shortest distances
+        cout<<"shortest distances from "<<start<<":\n";
+        for(int i=0; i<numVertices; i++){
+            cout<<(char)('A'+i)<<": ";
+            if(dist[i]==100){
+                cout<<"INF";
+            }else{
+                cout<<dist[i];
+            }
+            cout<<endl;
+        }
+        delete[] dist;
+        delete[] visited;
+        
+    }
+};
+
+int main() {
+    ofstream outfile("input.txt");
+    outfile << "V: {A,B,C,D,E}\n";
+    outfile << "E: {(A,C,5),(A,D,3),(A,E,2),(D,E,7),(D,C,4),(E,B,6),(C,E,8)}\n";
+    outfile.close();
+
+    ifstream infile("input.txt");
+    string vertexLine;
+    string edgeLine;
+    getline(infile, vertexLine);
+    getline(infile, edgeLine);
+    infile.close();
+
+    // Count vertices
+    int numV = 0;
+    for (int i = 0; i < vertexLine.length(); i++) {
+        if (vertexLine[i] >= 'A' && vertexLine[i] <= 'Z') {
+            numV++;
+        }
+    }
+
+    Graph g(numV);
+
+    // Parse edges
+    for (int i = 0; i < edgeLine.length(); i++) {
+        if (edgeLine[i] == '(') {
+            char src = edgeLine[i+1];
+            char dest = edgeLine[i+3];
+            int j = i+5;
+            int weight = 0;
+
+            while (edgeLine[j] != ')') {
+                weight = weight * 10 + (edgeLine[j] - '0');
+                j++;
+            }
+            g.addEdge(src, dest, weight);
+            i = j;
+        }
+    }
+
+    
+    
+    g.dijkstra('A');
+    return 0;
+}
+
+
